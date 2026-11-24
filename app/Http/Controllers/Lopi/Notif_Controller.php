@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Lopi;
 use App\Http\Controllers\Controller;
 use App\Model\Lopi\Appreciate_Data;
 use App\Model\Lopi\Appreciate_Master;
+use App\Model\Lopi\Buku_Pinjam;
 use App\Model\Lopi\Jadwal;
 use App\Model\Lopi\Pinjam_Mobil;
 use App\Model\Lopi\Pinjam_Ruang;
@@ -63,6 +64,7 @@ class Notif_Controller extends Controller
         $count_pinjam_ruang = 0;
         $count_pinjam_zoom = 0;
         $count_pinjam_mobil = 0;
+        $count_buku_master = 0;
 
         if($peran->contains('peran', 'appreciate')){
             $satuan_kerja_tahun_kode = [];
@@ -95,12 +97,21 @@ class Notif_Controller extends Controller
             $count_pinjam_mobil = Pinjam_Mobil::where('status', 'menunggu')->count();
         }
 
+        if(in_array(Auth::user()->role_buku ?? 'umum', ['admin_buku', 'super_admin'], true)){
+            $count_buku_master = Buku_Pinjam::where('status', 'menunggu')->count()
+                + Buku_Pinjam::where('status', 'dipinjam')
+                    ->whereNotNull('tanggal_jatuh_tempo')
+                    ->whereDate('tanggal_jatuh_tempo', '<', Carbon::today())
+                    ->count();
+        }
+
         return[
            '-lopi-appreciate-aproval' => $count_appreciate,
            '-lopi-pinjam-jadwal' => $count_jadwal,
            '-lopi-pinjam-mobil' => $count_pinjam_mobil,
            '-lopi-pinjam-ruang' => $count_pinjam_ruang,
            '-lopi-pinjam-zoom' => $count_pinjam_zoom,
+           '-lopi-buku-master' => $count_buku_master,
         ];
     }
 

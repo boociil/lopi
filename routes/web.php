@@ -95,5 +95,6 @@ require __DIR__.'/modul/jadwal.php';
 require __DIR__.'/modul/kesehatan.php';
 require __DIR__.'/modul/kms.php';
 require __DIR__.'/modul/peran.php';
+require __DIR__.'/modul/buku.php';
 require __DIR__.'/modul/pinjam.php';
 // require __DIR__.'/modul/timeline.php';
