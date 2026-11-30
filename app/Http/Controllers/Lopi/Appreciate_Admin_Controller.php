@@ -394,10 +394,13 @@ class Appreciate_Admin_Controller extends Controller
             return abort(401);
         }
 
-        $user = User::whereHas('peran', function (Builder $query) use ($satuan_kerja_tahun_kode) {
+        $user = User::where('active', 1)
+            ->whereHas('peran', function (Builder $query) use ($satuan_kerja_tahun_kode) {
                 $query->where('tipe_peran', 'satuan_kerja_tahun');
                 $query->whereIn('parent_id', $satuan_kerja_tahun_kode);
-            })->orderBy('nama')->get();
+            })
+            ->orderBy('nama')
+            ->get();
 
         $user_username_arr = $user->pluck('username')->toArray();
 
@@ -446,10 +449,13 @@ class Appreciate_Admin_Controller extends Controller
         }
 
         return Inertia::render('appreciate/rekap', [
-            "user" => User::whereHas('peran', function (Builder $query) use ($satuan_kerja_tahun_kode) {
+            "user" => User::where('active', 1)
+                ->whereHas('peran', function (Builder $query) use ($satuan_kerja_tahun_kode) {
                     $query->where('tipe_peran', 'satuan_kerja_tahun');
                     $query->whereIn('parent_id', $satuan_kerja_tahun_kode);
-                })->orderBy('nama')->get(),
+                })
+                ->orderBy('nama')
+                ->get(),
             "data" => $data_arr,
             "master" => $master,
         ]);
