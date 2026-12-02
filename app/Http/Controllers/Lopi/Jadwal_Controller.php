@@ -171,7 +171,7 @@ class Jadwal_Controller extends Controller
 
             'zoom_status'  => 'in:tidak,langsung,menunggu,disetujui,ditolak',
             'zoom_langsung_join_url'     => 'nullable|string',
-            'zoom_password'          => 'nullable|string',
+            'zoom_password'          => 'required_if:zoom_status,menunggu|nullable|string',
             'zoom_akun'         => 'nullable|in:statsulbar,sp2020',
         ]);
 
@@ -361,7 +361,7 @@ class Jadwal_Controller extends Controller
 
             'zoom_status'  => 'in:tidak,langsung,menunggu,disetujui,ditolak',
             'zoom_langsung_join_url'     => 'nullable|string',
-            'zoom_password'          => 'nullable|string',
+            'zoom_password'          => 'required_if:zoom_status,menunggu|nullable|string',
             'zoom_akun'         => 'nullable|in:statsulbar,sp2020',
         ]);
 

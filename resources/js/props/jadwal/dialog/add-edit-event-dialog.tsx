@@ -150,6 +150,12 @@ export function AddEditEventDialog({
             return;
         }
 
+        if (data.zoom_status === "menunggu" && !data.zoom_password?.trim()) {
+            setStep(3);
+            setError("zoom_password", "Password meeting wajib diisi.");
+            return;
+        }
+
         if (!isEditing) {
             toast.info("Mencoba menambahkan data baru");
             progressIndikator.start();
@@ -363,6 +369,15 @@ export function AddEditEventDialog({
             !data.ruang?.trim()
         ) {
             setError("ruang", "Tempat pelaksanaan wajib diisi.");
+            return;
+        }
+
+        if (
+            step === 3 &&
+            data.zoom_status === "menunggu" &&
+            !data.zoom_password?.trim()
+        ) {
+            setError("zoom_password", "Password meeting wajib diisi.");
             return;
         }
 
@@ -700,7 +715,7 @@ export function AddEditEventDialog({
                                         name="zoom_status"
                                         value={opt.id}
                                         checked={data.zoom_status === opt.id}
-                                        onChange={(e) =>
+                                        onChange={(e) => {
                                             setData(
                                                 "zoom_status",
                                                 e.target.value as
@@ -709,8 +724,11 @@ export function AddEditEventDialog({
                                                     | "menunggu"
                                                     | "disetujui"
                                                     | "ditolak",
-                                            )
-                                        }
+                                            );
+                                            if (e.target.value !== "menunggu") {
+                                                clearErrors("zoom_password");
+                                            }
+                                        }}
                                     />
                                     <div className="flex-1">
                                         <p className="font-black text-slate-800">
@@ -760,14 +778,23 @@ export function AddEditEventDialog({
                                             name="password"
                                             maxLength={10}
                                             required
-                                            className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                                            aria-invalid={!!errors.zoom_password}
+                                            className={`w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 ${
+                                                errors.zoom_password
+                                                    ? "border-red-500 focus:border-red-500 focus:ring-red-200"
+                                                    : "border-slate-200 focus:ring-primary/20 focus:border-primary"
+                                            }`}
                                             value={data.zoom_password || ""}
-                                            onChange={(e) =>
+                                            onChange={(e) => {
                                                 setData(
                                                     "zoom_password",
                                                     e.target.value,
-                                                )
-                                            }
+                                                );
+                                                clearErrors("zoom_password");
+                                            }}
+                                        />
+                                        <InputError
+                                            message={errors.zoom_password}
                                         />
                                     </div>
                                     {havePeran("zoom") && (
