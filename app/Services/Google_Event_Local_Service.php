@@ -23,8 +23,20 @@ class Google_Event_Local_Service
     protected $client;
     protected $service;
 
+    /**
+     * Integrasi Google Calendar bisa dimatikan lewat env
+     * GOOGLE_CALENDAR_ENABLED=false tanpa menghapus kode.
+     */
+    protected bool $enabled = false;
+
     public function __construct()
     {
+        $this->enabled = (bool) config('services.google_calendar.enabled', false);
+
+        if (! $this->enabled) {
+            return;
+        }
+
         $this->client = new Client();
         // It's best practice to use storage_path() or env() for credential files
         $this->client->setAuthConfig(base_path('lopiservice-48fe7bfdaa73.json'));
@@ -35,6 +47,10 @@ class Google_Event_Local_Service
 
     public function deleteEvent(Calendar_Google_Event $eventModel)
     {
+        if (! $this->enabled) {
+            return;
+        }
+
         try {
             $this->service->events->delete($eventModel->google_calendar_id, $eventModel->event_id);
         } catch (\Exception $e) {
@@ -46,6 +62,10 @@ class Google_Event_Local_Service
 
    public function saveEventPeserta(Jadwal $jadwal, $peserta_arr, $peserta_arr_req)
     {
+        if (! $this->enabled) {
+            return;
+        }
+
         $peserta_ids = collect($peserta_arr)->pluck('peserta_id')->toArray();
         $peran = Peran::whereIn('parent_id', $peserta_ids)->get();
 
@@ -153,6 +173,10 @@ class Google_Event_Local_Service
     }
 
     public function create_calender(User $user){
+        if (! $this->enabled) {
+            return null;
+        }
+
         $user_calender = Calendar_User::where('username', $user->username)->first();
 
         if(!$user_calender){
@@ -253,6 +277,10 @@ class Google_Event_Local_Service
     }
 
     public function create_calender_7600(){
+        if (! $this->enabled) {
+            return;
+        }
+
         $user_all = User::all();
 
         foreach($user_all as $item_user){

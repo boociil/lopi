@@ -41,4 +41,10 @@ return [
         'secret_key' => env('WABLAS_SECRET_KEY'),
     ],
 
+    // Saklar integrasi Google Calendar. Kode integrasi tetap disimpan,
+    // cukup ubah ke true untuk mengaktifkan kembali.
+    'google_calendar' => [
+        'enabled' => env('GOOGLE_CALENDAR_ENABLED', false),
+    ],
+
 ];
