@@ -177,7 +177,9 @@ export function PinjamZoomCalender({
     function canDelete(event: IEvent):  boolean{
         const event_ = event as PinjamZoomIEvent
         if(!event_.pinjam_zoom_ori){
-            return false
+            // Meeting yang dibuat langsung di Zoom tidak punya record lokal.
+            // Hanya admin zoom yang boleh menghapusnya.
+            return have_zoom_peran && !!event_.zoom_meeting_id && !!event_.zoom_akun
         }
         if(event_.pinjam_zoom_ori.jadwal_id){
             return false

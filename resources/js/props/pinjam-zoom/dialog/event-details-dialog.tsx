@@ -43,7 +43,7 @@ interface Approval_Event {
 
 export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IProps) {
     const [event, setEvent] = useState<PinjamZoomIEvent>(_event as PinjamZoomIEvent)
-	const { events, updateEvent, removeEvent, AddEditEventDialog, canChange, canApprove, axiosClient, users, settingCalender } = useCalendar();
+	const { events, updateEvent, removeEvent, AddEditEventDialog, canChange, canDelete, canApprove, axiosClient, users, settingCalender } = useCalendar();
 
     const [approval, setApproval] = useState<'statsulbar' | 'sp2020' | undefined>(undefined)
 
@@ -65,17 +65,43 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
         }
     }, [event, events]);
 
-    const deleteEvent = (event_id: string) => {
-        progressIndikator.start()
-        axiosClient.post(route("pinjam-zoom-hapus", {pinjamZoom: event_id}))
+    const deleteEvent = (event_: PinjamZoomIEvent) => {
+        const isZoomOnly = !event_.pinjam_zoom_ori;
+
+        progressIndikator.start();
+
+        const request = isZoomOnly
+            ? axiosClient.post(route("pinjam-zoom-hapus-zoom"), {
+                  zoom_meeting_id: event_.zoom_meeting_id,
+                  zoom_akun: event_.zoom_akun,
+              })
+            : axiosClient.post(route("pinjam-zoom-hapus", {
+                  pinjamZoom: event_.pinjam_zoom_ori!.id,
+              }));
+
+        request
             .then(function () {
-                removeEvent(event_id);
+                if (isZoomOnly) {
+                    // Satu meeting bisa dipecah jadi beberapa event kalender.
+                    events
+                        .filter((item) => {
+                            const item_ = item as PinjamZoomIEvent;
+                            return item_.zoom_meeting_id === event_.zoom_meeting_id;
+                        })
+                        .forEach((item) => removeEvent(item.id));
+                } else {
+                    removeEvent(event_.id);
+                }
                 progressIndikator.finish()
                 toast.success(capitalizeWords(settingCalender.name_event)+" telah dihapus dengan sukses.");
             })
-            .catch(function () {
+            .catch(function (error: any) {
                 progressIndikator.finish()
-                toast.error("Kesalahan saat menghapus "+capitalizeWords(settingCalender.name_event)+".");
+                toast.error(
+                    error?.response?.data?.message
+                        ? error.response.data.message
+                        : "Kesalahan saat menghapus "+capitalizeWords(settingCalender.name_event)+"."
+                );
             });
     };
 
@@ -440,16 +466,48 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
                             <Button variant="outline" className="text-accent-foreground">Ubah</Button>
                         </AddEditEventDialog>
                     }
-                    {canChange(event) &&
-                        <Button
-                            variant="destructive"
-                            onClick={() => {
-                                deleteEvent(event.id);
-                            }}
-                        >
-                            Hapus
-                        </Button>
-                    }
+                    {canDelete(event) && (
+                        !event.pinjam_zoom_ori ? (
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button variant="destructive">
+                                        Hapus
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>
+                                            Hapus meeting dari Zoom?
+                                        </AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            Meeting ini dibuat langsung di Zoom dan
+                                            tidak tercatat di LOPI. Menghapus akan
+                                            menghapus meeting dari akun{" "}
+                                            {event.zoom_akun}. Tindakan ini tidak
+                                            dapat dibatalkan.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Batal</AlertDialogCancel>
+                                        <AlertDialogAction
+                                            onClick={() => deleteEvent(event)}
+                                        >
+                                            Hapus
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        ) : (
+                            <Button
+                                variant="destructive"
+                                onClick={() => {
+                                    deleteEvent(event);
+                                }}
+                            >
+                                Hapus
+                            </Button>
+                        )
+                    )}
                  <DialogClose asChild>
                     <Button variant="outline" className="px-6 py-2 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors uppercase tracking-widest">Tutup</Button>
                 </DialogClose>

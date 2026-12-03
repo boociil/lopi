@@ -255,8 +255,15 @@ class Zoom_Service
                 ];
             }
         } catch (\Throwable $th) {
+            $statusCode = null;
+            if ($th instanceof \GuzzleHttp\Exception\RequestException && $th->hasResponse()) {
+                $statusCode = $th->getResponse()->getStatusCode();
+            }
+
             return [
                 'status' => false,
+                // Meeting yang sudah dihapus manual dari Zoom dianggap beres.
+                'not_found' => $statusCode === 404,
                 'message' => $th->getMessage(),
             ];
         }
@@ -375,7 +382,7 @@ class Zoom_Service
         if($instance instanceof Pinjam_Zoom){
             $zoom_mmet = $this->zoom_deleteMeeting($path, "".$instance->zoom_meeting_id);
 
-            if($zoom_mmet['status']){
+            if($zoom_mmet['status'] || !empty($zoom_mmet['not_found'])){
                 $instance->zoom_akun = null;
                 $instance->zoom_meeting_id = null;
                 $instance->zoom_start_url = null;

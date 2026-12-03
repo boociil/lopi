@@ -300,6 +300,48 @@ class Zoom_Controller extends Controller
     }
 
     /**
+     * Hapus meeting Zoom yang dibuat langsung di akun Zoom
+     * (tidak punya record Pinjam_Zoom di LOPI).
+     */
+    public function hapus_zoom(Request $request)
+    {
+        $request->validate([
+            'zoom_meeting_id' => 'required|string',
+            'zoom_akun'       => 'required|in:statsulbar,sp2020',
+        ]);
+
+        $have_zoom_peran = Peran::where('pemilik_username', Auth::user()->username)
+            ->where('peran', 'zoom')
+            ->first();
+
+        if (! $have_zoom_peran) {
+            throw ValidationException::withMessages([
+                '_status' => 'Gagal menghapus peminjaman zoom!',
+            ]);
+        }
+
+        try {
+            $pinjamZoom = new Pinjam_Zoom();
+            $pinjamZoom->zoom_meeting_id = $request->input('zoom_meeting_id');
+            $pinjamZoom->zoom_akun = $request->input('zoom_akun');
+
+            $this->zoom->zoom_meta_deleteMeeting(
+                $request->input('zoom_akun'),
+                $pinjamZoom
+            );
+
+            return [
+                '_status' => 'Berhasil menghapus peminjaman zoom!'
+            ];
+        } catch (\Throwable $ex) {
+            Log::error($ex);
+            throw ValidationException::withMessages([
+                '_status' => 'Gagal menghapus peminjaman zoom!',
+            ]);
+        }
+    }
+
+    /**
      * Approve a pinjam zoom request
      */
     public function approval(Request $request, Pinjam_Zoom $pinjamZoom)
