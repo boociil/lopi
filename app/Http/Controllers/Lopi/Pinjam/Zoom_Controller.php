@@ -17,7 +17,9 @@ use Illuminate\Validation\ValidationException;
 
 use App\Model\Umum\Peran;
 use App\Model\Lopi\Pinjam_Zoom;
+use App\Model\Lopi\Jadwal_Peserta;
 use App\Model\Umum\User;
+use App\Services\Google_Event_Local_Service;
 use App\Services\Zoom_Service;
 use Exception;
 use Inertia\Inertia;
@@ -25,8 +27,10 @@ use Inertia\Inertia;
 class Zoom_Controller extends Controller
 {
 
-    public function __construct(protected Zoom_Service $zoom)
-    {
+    public function __construct(
+        protected Zoom_Service $zoom,
+        protected Google_Event_Local_Service $event_service
+    ) {
     }
 
      public function index(Request $request)
@@ -274,6 +278,27 @@ class Zoom_Controller extends Controller
     }
 
     /**
+     * Hapus jadwal yang terhubung dengan peminjaman zoom ini.
+     *
+     * Relasi utama disimpan di siakip2_jadwal.zoom_pinjam_id. Kolom
+     * pinjam_zoom.jadwal_id tetap dicek untuk data yang lebih baru.
+     */
+    private function hapus_jadwal_terkait(Pinjam_Zoom $pinjamZoom): void
+    {
+        $query = Jadwal::where('zoom_pinjam_id', $pinjamZoom->id);
+
+        if ($pinjamZoom->jadwal_id) {
+            $query->orWhere('id', $pinjamZoom->jadwal_id);
+        }
+
+        foreach ($query->get() as $jadwal) {
+            Jadwal_Peserta::where('jadwal_id', $jadwal->id)->delete();
+            $jadwal->delete();
+            $this->event_service->saveEventPeserta($jadwal, [], []);
+        }
+    }
+
+    /**
      * Remove the specified resource from storage.
      */
     public function hapus(Pinjam_Zoom $pinjamZoom)
@@ -286,6 +311,8 @@ class Zoom_Controller extends Controller
         try
         {
             $pinjamZoom->helper_hapus($have_zoom_peran, $this->zoom);
+            // Samakan dengan menu Jadwal: hapus juga jadwal yang memakai zoom ini.
+            $this->hapus_jadwal_terkait($pinjamZoom);
             DB::commit();
             return [
                 "_status" => 'Berhasil menghapus peminjaman zoom!'
@@ -329,6 +356,17 @@ class Zoom_Controller extends Controller
                 $request->input('zoom_akun'),
                 $pinjamZoom
             );
+
+            // Kalau meeting ini ternyata masih terhubung ke Jadwal (mis. record
+            // Pinjam_Zoom sudah terhapus lebih dulu), hapus juga jadwalnya.
+            $pinjamLokal = Pinjam_Zoom::withTrashed()
+                ->where('zoom_meeting_id', $request->input('zoom_meeting_id'))
+                ->where('zoom_akun', $request->input('zoom_akun'))
+                ->first();
+
+            if ($pinjamLokal) {
+                $this->hapus_jadwal_terkait($pinjamLokal);
+            }
 
             return [
                 '_status' => 'Berhasil menghapus peminjaman zoom!'

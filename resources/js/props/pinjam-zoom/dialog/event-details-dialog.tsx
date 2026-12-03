@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Calendar, Check, CheckCircle, Clock, Copy, ExternalLink, Play, XCircle } from "lucide-react";
+import { AlertCircle, Calendar, Check, CheckCircle, Clock, Copy, ExternalLink, Loader2, Play, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,6 +46,8 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
 	const { events, updateEvent, removeEvent, AddEditEventDialog, canChange, canDelete, canApprove, axiosClient, users, settingCalender } = useCalendar();
 
     const [approval, setApproval] = useState<'statsulbar' | 'sp2020' | undefined>(undefined)
+    const [isDeleting, setIsDeleting] = useState(false)
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
 
     useEffect(() => {
         const itemSelect = events.find(item => item.id == _event.id);
@@ -66,8 +68,13 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
     }, [event, events]);
 
     const deleteEvent = (event_: PinjamZoomIEvent) => {
+        if (isDeleting) {
+            return;
+        }
+
         const isZoomOnly = !event_.pinjam_zoom_ori;
 
+        setIsDeleting(true);
         progressIndikator.start();
 
         const request = isZoomOnly
@@ -92,16 +99,19 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
                 } else {
                     removeEvent(event_.id);
                 }
-                progressIndikator.finish()
+                setConfirmDeleteOpen(false);
                 toast.success(capitalizeWords(settingCalender.name_event)+" telah dihapus dengan sukses.");
             })
             .catch(function (error: any) {
-                progressIndikator.finish()
                 toast.error(
                     error?.response?.data?.message
                         ? error.response.data.message
                         : "Kesalahan saat menghapus "+capitalizeWords(settingCalender.name_event)+"."
                 );
+            })
+            .finally(function () {
+                setIsDeleting(false);
+                progressIndikator.finish();
             });
     };
 
@@ -468,10 +478,24 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
                     }
                     {canDelete(event) && (
                         !event.pinjam_zoom_ori ? (
-                            <AlertDialog>
+                            <AlertDialog
+                                open={confirmDeleteOpen}
+                                onOpenChange={(open) => {
+                                    if (!isDeleting) {
+                                        setConfirmDeleteOpen(open);
+                                    }
+                                }}
+                            >
                                 <AlertDialogTrigger asChild>
-                                    <Button variant="destructive">
-                                        Hapus
+                                    <Button variant="destructive" disabled={isDeleting}>
+                                        {isDeleting ? (
+                                            <>
+                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                Menghapus...
+                                            </>
+                                        ) : (
+                                            "Hapus"
+                                        )}
                                     </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
@@ -488,11 +512,22 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
                                         </AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
-                                        <AlertDialogCancel>Batal</AlertDialogCancel>
+                                        <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
                                         <AlertDialogAction
-                                            onClick={() => deleteEvent(event)}
+                                            disabled={isDeleting}
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                deleteEvent(event);
+                                            }}
                                         >
-                                            Hapus
+                                            {isDeleting ? (
+                                                <>
+                                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                    Menghapus...
+                                                </>
+                                            ) : (
+                                                "Hapus"
+                                            )}
                                         </AlertDialogAction>
                                     </AlertDialogFooter>
                                 </AlertDialogContent>
@@ -500,11 +535,19 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
                         ) : (
                             <Button
                                 variant="destructive"
+                                disabled={isDeleting}
                                 onClick={() => {
                                     deleteEvent(event);
                                 }}
                             >
-                                Hapus
+                                {isDeleting ? (
+                                    <>
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                        Menghapus...
+                                    </>
+                                ) : (
+                                    "Hapus"
+                                )}
                             </Button>
                         )
                     )}

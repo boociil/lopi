@@ -181,9 +181,6 @@ export function PinjamZoomCalender({
             // Hanya admin zoom yang boleh menghapusnya.
             return have_zoom_peran && !!event_.zoom_meeting_id && !!event_.zoom_akun
         }
-        if(event_.pinjam_zoom_ori.jadwal_id){
-            return false
-        }
         if(have_zoom_peran || event_.pinjam_zoom_ori.pembuat_username == auth.user.username){
             return true
         }else{
