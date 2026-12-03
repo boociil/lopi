@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { HoldToDeleteButton } from "@/components/hold-to-delete-button";
 import {
     Dialog,
     DialogClose,
@@ -78,7 +79,7 @@ export function EventDetailsDialog({
 
     const deleteEvent = (event_id: string) => {
         progressIndikator.start();
-        axiosClient
+        return axiosClient
             .post(route("pinjam-mobil-hapus", { pinjamMobil: event_id }))
             .then(function () {
                 removeEvent(event_id);
@@ -428,14 +429,11 @@ export function EventDetailsDialog({
                         </AddEditEventDialog>
                     )}
                     {canChange(event) && (
-                        <Button
-                            variant="destructive"
-                            onClick={() => {
-                                deleteEvent(event.id);
-                            }}
+                        <HoldToDeleteButton
+                            onConfirm={() => deleteEvent(event.id)}
                         >
                             Batalkan
-                        </Button>
+                        </HoldToDeleteButton>
                     )}
                     <DialogClose asChild>
                         <Button

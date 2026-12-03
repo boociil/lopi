@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import { Button } from "@/components/ui/button";
+import { HoldToDeleteButton } from "@/components/hold-to-delete-button";
 
 import Heading from "@/components/heading";
 import { useApi } from "@/lib/API/useApi";
@@ -82,7 +83,7 @@ export default function Index({
     };
 
     function hapusUser(target: User){
-        axiosClient.post(route('arsip-hapus', {'arsip': target.id}))
+        return axiosClient.post(route('arsip-hapus', {'arsip': target.id}))
             .then(function (response) {
                 setUserAll(userAll.filter(h => h.username !== target.username))
                 toast.success("Berhasil hapus data.");
@@ -217,14 +218,16 @@ export default function Index({
                                             </td>
 
                                             <td className="p-4 align-middle text-center">
-                                                <Button
+                                                <HoldToDeleteButton
                                                     variant="ghost"
                                                     size="sm"
-                                                    onClick={() => hapusUser(item)}
-                                                    className="h-8 w-8 p-0"
-                                                    >
-                                                    <Trash2 className="h-4 w-4  hover:text-red-500" />
-                                                </Button>
+                                                    fillClassName="bg-red-500/25"
+                                                    className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                                    aria-label={`Tahan 3 detik untuk menghapus ${item.nama}`}
+                                                    onConfirm={() => hapusUser(item)}
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </HoldToDeleteButton>
                                             </td>
                                         </tr>
                                         ))}

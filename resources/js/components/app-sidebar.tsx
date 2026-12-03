@@ -135,20 +135,20 @@ export function AppSidebar() {
             },
              {
                 type: 'group',
-                title: 'Peminjaman',
+                title: 'Approvement',
                 href: '/lopi/pinjam',
                 icon: PackageSearch,
                 subItems: [
                     {
-                        title: 'Pemakaian Zoom',
+                        title: 'Zoom',
                         href: '/lopi/pinjam/zoom',
                     },
                     {
-                        title: 'Pemakaian Ruang',
+                        title: 'Ruang',
                         href: '/lopi/pinjam/ruang',
                     },
                     {
-                         title: 'Pemakaian Mobil',
+                         title: 'Mobil',
                         href: '/lopi/pinjam/mobil',
                     }
                 ]

@@ -8,6 +8,7 @@ import { Head } from "@inertiajs/react";
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HoldToDeleteButton } from "@/components/hold-to-delete-button";
 import {
     Table,
     TableBody,
@@ -17,17 +18,6 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
 import Heading from "@/components/heading";
 import { useApi } from "@/lib/API/useApi";
 import { progress as progressIndikator } from '@inertiajs/react'
@@ -74,7 +64,7 @@ export default function Index({
 
     function hapusPeran(appreciate_master_: appreciate_master){
         progressIndikator.start()
-        axiosClient.post(route('appreciation-master-hapus', {'master': appreciate_master_.id}))
+        return axiosClient.post(route('appreciation-master-hapus', {'master': appreciate_master_.id}))
             .then(function (response) {
                 setAllMaster((prev) => prev.filter((item) => item.id !== appreciate_master_.id));
                 progressIndikator.finish()
@@ -191,25 +181,9 @@ export default function Index({
                                                                 })
                                                             }}
                                                             >Ubah</Button>
-                                                        <AlertDialog>
-                                                            <AlertDialogTrigger asChild>
-                                                                <Button variant="outline">Hapus</Button>
-                                                            </AlertDialogTrigger>
-                                                            <AlertDialogContent>
-                                                                <AlertDialogHeader>
-                                                                <AlertDialogTitle className="text-secondary">Apakah kamu yakin?</AlertDialogTitle>
-                                                                    <AlertDialogDescription>
-                                                                        Apakah anda yakin untuk menghapus master {item.nama} ?
-                                                                    </AlertDialogDescription>
-                                                                </AlertDialogHeader>
-                                                                <AlertDialogFooter>
-                                                                    <AlertDialogCancel className="text-secondary">Cancel</AlertDialogCancel>
-                                                                    <AlertDialogAction
-                                                                        onClick={e =>{
-                                                                            hapusPeran(item)}}>Hapus</AlertDialogAction>
-                                                                </AlertDialogFooter>
-                                                            </AlertDialogContent>
-                                                        </AlertDialog>
+                                                        <HoldToDeleteButton
+                                                            onConfirm={() => hapusPeran(item)}
+                                                        />
                                                     </TableCell>
                                                 </TableRow>
                                             );

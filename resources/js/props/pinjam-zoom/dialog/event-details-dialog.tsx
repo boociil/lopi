@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertCircle, Calendar, Check, CheckCircle, Clock, Copy, ExternalLink, Loader2, Play, XCircle } from "lucide-react";
+import { AlertCircle, Calendar, Check, CheckCircle, Clock, Copy, ExternalLink, Play, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { HoldToDeleteButton } from "@/components/hold-to-delete-button";
 import {
 	Dialog,
 	DialogClose,
@@ -69,7 +70,7 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
 
     const deleteEvent = (event_: PinjamZoomIEvent) => {
         if (isDeleting) {
-            return;
+            return Promise.resolve();
         }
 
         const isZoomOnly = !event_.pinjam_zoom_ori;
@@ -86,7 +87,7 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
                   pinjamZoom: event_.pinjam_zoom_ori!.id,
               }));
 
-        request
+        return request
             .then(function () {
                 if (isZoomOnly) {
                     // Satu meeting bisa dipecah jadi beberapa event kalender.
@@ -488,14 +489,7 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
                             >
                                 <AlertDialogTrigger asChild>
                                     <Button variant="destructive" disabled={isDeleting}>
-                                        {isDeleting ? (
-                                            <>
-                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                                Menghapus...
-                                            </>
-                                        ) : (
-                                            "Hapus"
-                                        )}
+                                        Hapus
                                     </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
@@ -513,42 +507,18 @@ export function EventDetailsDialog({ _event, children }: Event_Details_Dialog_IP
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
                                         <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
-                                        <AlertDialogAction
-                                            disabled={isDeleting}
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                deleteEvent(event);
-                                            }}
-                                        >
-                                            {isDeleting ? (
-                                                <>
-                                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                                    Menghapus...
-                                                </>
-                                            ) : (
-                                                "Hapus"
-                                            )}
-                                        </AlertDialogAction>
+                                        <HoldToDeleteButton
+                                            busy={isDeleting}
+                                            onConfirm={() => deleteEvent(event)}
+                                        />
                                     </AlertDialogFooter>
                                 </AlertDialogContent>
                             </AlertDialog>
                         ) : (
-                            <Button
-                                variant="destructive"
-                                disabled={isDeleting}
-                                onClick={() => {
-                                    deleteEvent(event);
-                                }}
-                            >
-                                {isDeleting ? (
-                                    <>
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        Menghapus...
-                                    </>
-                                ) : (
-                                    "Hapus"
-                                )}
-                            </Button>
+                            <HoldToDeleteButton
+                                busy={isDeleting}
+                                onConfirm={() => deleteEvent(event)}
+                            />
                         )
                     )}
                  <DialogClose asChild>

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 
 import { Button } from "@/components/ui/button";
+import { HoldToDeleteButton } from "@/components/hold-to-delete-button";
 
 import Heading from "@/components/heading";
 import { useApi } from "@/lib/API/useApi";
@@ -178,7 +179,7 @@ export default function Index({
     };
 
     function hapusData(target: kesehatan){
-        axiosClient.post(route('kesehatan-hapus', {'kesehatan': target.id}))
+        return axiosClient.post(route('kesehatan-hapus', {'kesehatan': target.id}))
             .then(function (response) {
                 setHealthData(healthData.filter(h => h.id !== target.id))
                 toast.success("Berhasil hapus data.");
@@ -412,14 +413,16 @@ export default function Index({
                                                     {item.kolestrol ? item.kolestrol : '-'}
                                                 </td>
                                                 <td className="p-4 align-middle text-right">
-                                                    <Button
+                                                    <HoldToDeleteButton
                                                         variant="ghost"
                                                         size="sm"
-                                                        onClick={() => hapusData(item)}
-                                                        className="h-8 w-8 p-0"
-                                                        >
-                                                        <Trash2 className="h-4 w-4  hover:text-red-500" />
-                                                    </Button>
+                                                        fillClassName="bg-red-500/25"
+                                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                                        aria-label="Tahan 3 detik untuk menghapus data kesehatan"
+                                                        onConfirm={() => hapusData(item)}
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </HoldToDeleteButton>
                                                 </td>
                                             </tr>
                                         ))}

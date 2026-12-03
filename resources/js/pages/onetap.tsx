@@ -36,6 +36,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HoldToDeleteButton } from "@/components/hold-to-delete-button";
 import {
     Dialog,
     DialogContent,
@@ -650,13 +651,15 @@ export default function OneTap({ data = [], trash = [], users = [], userNames = 
                         </p>
                         <div className="flex justify-end gap-2">
                             <Button type="button" variant="secondary" onClick={() => setConfirmDelete({ open: false, page: null, permanent: false })}>Batal</Button>
-                            <Button type="button" variant="destructive" onClick={() => {
-                                const page = confirmDelete.page;
-                                if (!page) return;
-                                confirmDelete.permanent ? forceDeletePage(page) : moveToTrash(page);
-                            }}>
-                                <Trash2 size={16} /> {confirmDelete.permanent ? "Hapus Permanen" : "Pindahkan"}
-                            </Button>
+                            <HoldToDeleteButton
+                                onConfirm={() => {
+                                    const page = confirmDelete.page;
+                                    if (!page) return;
+                                    return confirmDelete.permanent ? forceDeletePage(page) : moveToTrash(page);
+                                }}
+                            >
+                                <Trash2 size={16} /> Tahan untuk {confirmDelete.permanent ? "Hapus Permanen" : "Pindahkan"}
+                            </HoldToDeleteButton>
                         </div>
                     </div>
                 </DialogContent>
@@ -726,7 +729,7 @@ function OneTapList({ pages, selectedId, onSelect, onEdit, onDelete, onCopy }: {
                                         <Button className={`${auth.user?.username === page.pembuat_username ? 'span' : 'hidden'}`} type="button" size="icon" variant="secondary" title="Ubah OneTap" aria-label={`Ubah ${page.judul}`} onClick={() => onEdit(page)}><Pencil size={15} /></Button>
                                         <Button type="button" size="icon" variant="secondary" title="Salin tautan" aria-label={`Salin tautan ${page.judul}`} onClick={() => onCopy(page)}><Copy size={15} /></Button>
                                         <a href={`/lopi/ot/${page.slug}`} target="_blank" rel="noreferrer" title="Buka OneTap" aria-label={`Buka ${page.judul}`} className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"><ExternalLink size={15} /></a>
-                                        <Button type="button" size="icon" variant="ghost" title="Pindahkan ke sampah" aria-label={`Hapus ${page.judul}`} className={`${auth.user?.username === page.pembuat_username ? 'span' : 'hidden'} text-red-600 hover:bg-red-50 hover:text-red-700 transition-all duration-300`} onClick={() => onDelete(page)}><Trash2 size={15} /></Button>
+                                        <Button type="button" size="icon" variant="ghost" title="Pindahkan ke sampah" aria-label={`Pindahkan ${page.judul} ke sampah`} className={`${auth.user?.username === page.pembuat_username ? 'span' : 'hidden'} text-red-600 hover:bg-red-50 hover:text-red-700 transition-all duration-300`} onClick={() => onDelete(page)}><Trash2 size={15} /></Button>
                                     </div>
                                 </div>
                             </div>

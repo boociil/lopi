@@ -6,7 +6,6 @@ import {
     CheckCircle,
     Clock,
     ClockIcon,
-    Loader2,
     LogIn,
     MapPin,
     PlayCircle,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { HoldToDeleteButton } from "@/components/hold-to-delete-button";
 import {
     Dialog,
     DialogClose,
@@ -107,12 +107,12 @@ export function EventDetailsDialog({
 
     const deleteEvent = (event_id: string) => {
         if (isDeleting) {
-            return;
+            return Promise.resolve();
         }
 
         setIsDeleting(true);
         progressIndikator.start();
-        axiosClient
+        return axiosClient
             .post(route("jadwal-hapus", { jadwal: event_id }))
             .then(function () {
                 removeEvent(event_id);
@@ -806,20 +806,10 @@ export function EventDetailsDialog({
                     )}
 
                     {canDelete(event) && (
-                        <Button
-                            variant="destructive"
-                            disabled={isDeleting}
-                            onClick={() => deleteEvent(event.id)}
-                            >
-                        {isDeleting ? (
-                            <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Menghapus...
-                            </>
-                        ) : (
-                            "Hapus"
-                        )}
-                        </Button>
+                        <HoldToDeleteButton
+                            busy={isDeleting}
+                            onConfirm={() => deleteEvent(event.id)}
+                        />
                     )}
                     <DialogClose asChild>
                         <Button variant="outline">Tutup</Button>

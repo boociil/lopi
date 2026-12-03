@@ -2,19 +2,9 @@ import AppLayout from "@/layouts/app-layout";
 import Heading from "@/components/heading";
 import { Head } from "@inertiajs/react";
 import { type BreadcrumbItem, type Buku } from "@/types";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { HoldToDeleteButton } from "@/components/hold-to-delete-button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -172,7 +162,7 @@ export default function ManajemenBuku({ buku }: { buku: Buku[] }) {
     }
 
     function hapus(item: Buku) {
-        axiosClient
+        return axiosClient
             .post(route("buku-hapus", { buku: item.id }))
             .then((response) => {
                 setList((prev) => prev.filter((row) => row.id !== item.id));
@@ -266,29 +256,15 @@ export default function ManajemenBuku({ buku }: { buku: Buku[] }) {
                                                         <Pencil className="size-4" />
                                                         Ubah
                                                     </Button>
-                                                    <AlertDialog>
-                                                        <AlertDialogTrigger asChild>
-                                                            <Button variant="outline" size="sm">
-                                                                <Trash2 className="size-4" />
-                                                                Hapus
-                                                            </Button>
-                                                        </AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>Hapus buku?</AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    Buku "{item.judul}" akan dihapus dari katalog. Tindakan ini
-                                                                    tidak dapat dibatalkan.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>Batal</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => hapus(item)}>
-                                                                    Hapus
-                                                                </AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
+                                                    <HoldToDeleteButton
+                                                        variant="outline"
+                                                        size="sm"
+                                                        fillClassName="bg-red-500/25"
+                                                        onConfirm={() => hapus(item)}
+                                                    >
+                                                        <Trash2 className="size-4" />
+                                                        Tahan
+                                                    </HoldToDeleteButton>
                                                 </div>
                                             </TableCell>
                                         </TableRow>

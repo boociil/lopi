@@ -4,6 +4,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 import { ChevronDown } from 'lucide-react';
 import { Badge } from './ui/badge';
+import { useEffect, useState } from 'react';
 
 
 export function NavGeneralTS({ item , countMenu}: { item: NavGeneral , countMenu:  Map<string, number>}) {
@@ -11,13 +12,28 @@ export function NavGeneralTS({ item , countMenu}: { item: NavGeneral , countMenu
 
     const isBukuGroup = item.type === 'group' && item.href.startsWith('/lopi/buku');
     const currentPath = page.url.replace(/^\/lopi/, '').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
-    const isBukuPath = (href: string) => {
-        const target = href.replace(/^\/lopi/, '').replace(/\/+$/, '');
+    const normalizePath = (href: string) =>
+        href.replace(/^\/lopi/, '').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+    const isPathActive = (href: string) => {
+        const target = normalizePath(href);
         if (currentPath === target) return true;
         // Halaman detail buku (/buku/{id}) tetap menandai submenu List Buku.
         if (target === '/buku' && /^\/buku\/\d+$/.test(currentPath)) return true;
         return false;
     };
+    const isGroupActive =
+        item.type === 'group' &&
+        (item.subItems?.some((subItem) => isPathActive(subItem.href)) ?? false);
+    const [groupOpen, setGroupOpen] = useState(isGroupActive);
+
+    // Buka grup otomatis saat pengguna masuk ke salah satu submenunya,
+    // termasuk saat navigasi Inertia tanpa memuat ulang halaman.
+    useEffect(() => {
+        if (isGroupActive) {
+            setGroupOpen(true);
+        }
+    }, [isGroupActive]);
+
     // Halaman Buku sering berubah datanya, jadi jangan memakai cache prefetch Inertia.
     const bolehPrefetch = (href: string) => !href.startsWith('/lopi/buku');
 
@@ -41,10 +57,10 @@ export function NavGeneralTS({ item , countMenu}: { item: NavGeneral , countMenu
         );
     }else if(item.type == 'group'){
         return (
-            <Collapsible key={item.title} asChild defaultOpen={isBukuGroup ? isBukuPath(item.href) : page.url.startsWith(item.href)} className="group/collapsible">
+            <Collapsible key={item.title} asChild open={groupOpen} onOpenChange={setGroupOpen} className="group/collapsible">
                 <SidebarMenuItem>
                     <CollapsibleTrigger asChild>
-                        <SidebarMenuButton isActive={isBukuGroup ? false : page.url.startsWith(item.href)} tooltip={item.title}>
+                        <SidebarMenuButton isActive={false} tooltip={item.title}>
                             {item.icon && <item.icon />}
                                 <span>{item.title}</span>
                                 <ChevronDown className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
@@ -56,12 +72,7 @@ export function NavGeneralTS({ item , countMenu}: { item: NavGeneral , countMenu
                                 <SidebarMenuSubItem key={subItem.title}>
                                     <SidebarMenuSubButton
                                         asChild
-                                        isActive={isBukuGroup ? isBukuPath(subItem.href) : false}
-                                        className={
-                                            isBukuGroup
-                                                ? "data-[active=true]:bg-primary data-[active=true]:font-medium data-[active=true]:text-primary-foreground hover:data-[active=true]:bg-primary hover:data-[active=true]:text-primary-foreground"
-                                                : undefined
-                                        }
+                                        isActive={isPathActive(subItem.href)}
                                     >
                                         <Link href={subItem.href} prefetch={bolehPrefetch(subItem.href)} className='flex items-center justify-between'>
                                             <span>{subItem.title}</span>

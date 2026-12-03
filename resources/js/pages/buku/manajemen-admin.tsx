@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { HoldToDeleteButton } from "@/components/hold-to-delete-button";
 import {
     Command,
     CommandEmpty,
@@ -105,7 +106,7 @@ export default function ManajemenAdmin({
     }
 
     function hapusLog(id: number) {
-        axiosClient
+        return axiosClient
             .post(route("buku-admin-logs-hapus", { id }))
             .then((response) => {
                 toast.success(response.data?._status ?? "Riwayat berhasil dihapus.");
@@ -497,25 +498,15 @@ export default function ManajemenAdmin({
                                                 <TableCellWrap>{item.target_nama ?? item.target_username}</TableCellWrap>
                                                 <TableCellWrap>{item.keterangan ?? item.aksi}</TableCellWrap>
                                                 <TableCell className="text-center">
-                                                    <AlertDialog>
-                                                        <AlertDialogTrigger asChild>
-                                                            <Button variant="destructive" size="sm" className="gap-1">
-                                                                <Trash2 className="size-4" />
-                                                            </Button>
-                                                        </AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader>
-                                                                <AlertDialogTitle>Hapus riwayat?</AlertDialogTitle>
-                                                                <AlertDialogDescription>
-                                                                    Riwayat "{item.keterangan ? item.keterangan : item.aksi}" akan dihapus. Tindakan ini tidak dapat dibatalkan.
-                                                                </AlertDialogDescription>
-                                                            </AlertDialogHeader>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>Batal</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => hapusLog(item.id)}>Hapus</AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
+                                                    <HoldToDeleteButton
+                                                        size="sm"
+                                                        fillClassName="bg-red-500/25"
+                                                        className="gap-1"
+                                                        aria-label="Tahan 3 detik untuk menghapus riwayat"
+                                                        onConfirm={() => hapusLog(item.id)}
+                                                    >
+                                                        <Trash2 className="size-4" />
+                                                    </HoldToDeleteButton>
                                                 </TableCell>
                                             </TableRow>
                                         ))

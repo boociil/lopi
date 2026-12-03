@@ -8,6 +8,7 @@ import { Head} from "@inertiajs/react";
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HoldToDeleteButton } from "@/components/hold-to-delete-button";
 import {
     Table,
     TableBody,
@@ -17,17 +18,6 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
 import Heading from "@/components/heading";
 import PeranProvider from "@/props/peran/provider";
 import {
@@ -82,7 +72,7 @@ export default function Index({
 
     function hapusPeran(peran_lopi_: peran_lopi){
         progressIndikator.start()
-        axiosClient.post(route('peran-hapus', {'peran_id': peran_lopi_.id}))
+        return axiosClient.post(route('peran-hapus', {'peran_id': peran_lopi_.id}))
             .then(function (response) {
                 setAllPeran((prev) => prev.filter((item) => item.id !== peran_lopi_.id));
                 progressIndikator.finish()
@@ -179,26 +169,9 @@ export default function Index({
                                                         }
                                                     </TableCellWrap>
                                                     <TableCell className="text-center">
-                                                        <AlertDialog>
-                                                            <AlertDialogTrigger asChild>
-                                                                <Button variant="outline">Hapus</Button>
-                                                            </AlertDialogTrigger>
-                                                            <AlertDialogContent>
-                                                                <AlertDialogHeader>
-                                                                <AlertDialogTitle className="text-secondary">Apakah kamu yakin?</AlertDialogTitle>
-                                                                    <AlertDialogDescription>
-                                                                        Apakah anda yakin untuk menghapus peran {item.peran} <br/>
-                                                                        pada pengguna {userDict.has(item.pemilik_username) ? userDict.get(item.pemilik_username) : item.pemilik_username} ?
-                                                                    </AlertDialogDescription>
-                                                                </AlertDialogHeader>
-                                                                <AlertDialogFooter>
-                                                                    <AlertDialogCancel className="text-secondary">Cancel</AlertDialogCancel>
-                                                                    <AlertDialogAction
-                                                                        onClick={e =>{
-                                                                            hapusPeran(item)}}>Hapus</AlertDialogAction>
-                                                                </AlertDialogFooter>
-                                                            </AlertDialogContent>
-                                                        </AlertDialog>
+                                                        <HoldToDeleteButton
+                                                            onConfirm={() => hapusPeran(item)}
+                                                        />
                                                     </TableCell>
                                                 </TableRow>
                                             );
