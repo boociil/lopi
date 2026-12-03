@@ -103,14 +103,16 @@ class Jadwal_Controller extends Controller
             ->first();
 
         $jadwal_daftar = Jadwal::with(['peserta', 'zoom_pinjam'])
-            ->where(function (Builder $query) use ($tanggal_awal, $tanggal_akhir){
-                $query->where('tipe', 'sekali')
-                    ->whereBetween('tanggal', [$tanggal_awal->format('Y-m-d'), $tanggal_akhir->format('Y-m-d')]);
-            })
-            ->orWhere(function (Builder $query) use ($tanggal_awal, $tanggal_akhir) {
-                $query->where('tipe', 'berulang')
-                    ->where('berulang_tanggal_awal', '<=', $tanggal_akhir)
-                    ->where('berulang_tanggal_akhir', '>=', $tanggal_awal);
+            ->where(function (Builder $query) use ($tanggal_awal, $tanggal_akhir) {
+                $query->where(function (Builder $query) use ($tanggal_awal, $tanggal_akhir) {
+                    $query->where('tipe', 'sekali')
+                        ->whereBetween('tanggal', [$tanggal_awal->format('Y-m-d'), $tanggal_akhir->format('Y-m-d')]);
+                })
+                ->orWhere(function (Builder $query) use ($tanggal_awal, $tanggal_akhir) {
+                    $query->where('tipe', 'berulang')
+                        ->where('berulang_tanggal_awal', '<=', $tanggal_akhir)
+                        ->where('berulang_tanggal_akhir', '>=', $tanggal_awal);
+                });
             })
             ->get();
 
