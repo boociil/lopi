@@ -6,6 +6,7 @@ import {
     CheckCircle,
     Clock,
     ClockIcon,
+    Loader2,
     LogIn,
     MapPin,
     PlayCircle,
@@ -90,6 +91,7 @@ export function EventDetailsDialog({
     const [zoomAkun, setZoomAkun] = useState<
         "statsulbar" | "sp2020" | undefined
     >(undefined);
+    const [isDeleting, setIsDeleting] = useState(false);
     useEffect(() => {
         const itemSelect = events.find((item) => item.id == _event.id);
         if (itemSelect) {
@@ -104,24 +106,31 @@ export function EventDetailsDialog({
     }, [_event, events]);
 
     const deleteEvent = (event_id: string) => {
+        if (isDeleting) {
+            return;
+        }
+
+        setIsDeleting(true);
         progressIndikator.start();
         axiosClient
             .post(route("jadwal-hapus", { jadwal: event_id }))
             .then(function () {
                 removeEvent(event_id);
-                progressIndikator.finish();
                 toast.success(
                     capitalizeWords(settingCalender.name_event) +
                         " telah dihapus dengan sukses.",
                 );
             })
             .catch(function () {
-                progressIndikator.finish();
                 toast.error(
                     "Kesalahan saat menghapus " +
                         capitalizeWords(settingCalender.name_event) +
                         ".",
                 );
+            })
+            .finally(function () {
+                setIsDeleting(false);
+                progressIndikator.finish();
             });
     };
 
@@ -799,9 +808,17 @@ export function EventDetailsDialog({
                     {canDelete(event) && (
                         <Button
                             variant="destructive"
+                            disabled={isDeleting}
                             onClick={() => deleteEvent(event.id)}
                             >
-                        Hapus
+                        {isDeleting ? (
+                            <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Menghapus...
+                            </>
+                        ) : (
+                            "Hapus"
+                        )}
                         </Button>
                     )}
                     <DialogClose asChild>
