@@ -502,7 +502,7 @@ export default function ManajemenAdmin({
                                                         size="sm"
                                                         fillClassName="bg-red-500/25"
                                                         className="gap-1"
-                                                        aria-label="Tahan 3 detik untuk menghapus riwayat"
+                                                        aria-label="Tahan tombol untuk menghapus riwayat"
                                                         onConfirm={() => hapusLog(item.id)}
                                                     >
                                                         <Trash2 className="size-4" />

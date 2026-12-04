@@ -223,7 +223,7 @@ export default function Index({
                                                     size="sm"
                                                     fillClassName="bg-red-500/25"
                                                     className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
-                                                    aria-label={`Tahan 3 detik untuk menghapus ${item.nama}`}
+                                                    aria-label={`Tahan tombol untuk menghapus ${item.nama}`}
                                                     onConfirm={() => hapusUser(item)}
                                                 >
                                                     <Trash2 className="h-4 w-4" />

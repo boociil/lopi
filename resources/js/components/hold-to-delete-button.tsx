@@ -9,7 +9,10 @@ type HoldToDeleteButtonProps = Omit<
     "onClick" | "children"
 > & {
     onConfirm: () => void | Promise<void>
+    /** Label saat tombol belum ditekan. */
     children?: React.ReactNode
+    /** Label saat tombol sedang ditahan/diproses. */
+    activeLabel?: React.ReactNode
     /** Lama tombol harus ditahan, dalam milidetik. */
     duration?: number
     /** Status proses dari parent, mis. saat request hapus sedang berjalan. */
@@ -18,17 +21,57 @@ type HoldToDeleteButtonProps = Omit<
     fillClassName?: string
 }
 
+const labelLayerClassName =
+    "col-start-1 row-start-1 inline-flex items-center justify-center gap-2 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none"
+
+const isTextNode = (node: React.ReactNode): node is string | number =>
+    (typeof node === "string" && node.trim() !== "") || typeof node === "number"
+
+/** Apakah isi tombol mengandung teks (bukan hanya ikon). */
+function hasTextLabel(children: React.ReactNode) {
+    return React.Children.toArray(children).some(isTextNode)
+}
+
+/**
+ * Ganti teks pertama pada isi tombol dengan `label`, buang teks lainnya,
+ * dan pertahankan elemen non-teks seperti ikon.
+ */
+function replaceTextLabel(
+    children: React.ReactNode,
+    label: React.ReactNode,
+): React.ReactNode[] {
+    let replaced = false
+    const result: React.ReactNode[] = []
+
+    for (const node of React.Children.toArray(children)) {
+        if (!isTextNode(node)) {
+            result.push(node)
+        } else if (!replaced) {
+            replaced = true
+            result.push(
+                <React.Fragment key="hold-active-label">{label}</React.Fragment>,
+            )
+        }
+    }
+
+    return result
+}
+
 /**
  * Tombol hapus dengan validasi tahan (hold to delete).
  *
- * Pengguna harus menahan tombol selama `duration` (default 3 detik).
- * Isian berwarna akan memenuhi tombol dari kiri ke kanan sebagai indikator.
+ * Pengguna harus menahan tombol selama `duration` (default 1,2 detik).
+ * Label awal (mis. "Hapus") berganti menjadi "Tahan" dengan animasi geser
+ * halus saat tombol mulai ditahan, dan isian berwarna memenuhi tombol dari
+ * kiri ke kanan sebagai indikator. Ikon tetap dipertahankan; tombol yang
+ * hanya berisi ikon tidak mengganti labelnya.
  * Aksi baru dijalankan setelah isian penuh.
  */
 export function HoldToDeleteButton({
     onConfirm,
-    children = "Tahan",
-    duration = 3000,
+    children = "Hapus",
+    activeLabel = "Tahan",
+    duration = 1200,
     busy = false,
     fillClassName = "bg-red-700/80",
     className,
@@ -40,6 +83,7 @@ export function HoldToDeleteButton({
     ...props
 }: HoldToDeleteButtonProps) {
     const [internalBusy, setInternalBusy] = React.useState(false)
+    const [holding, setHolding] = React.useState(false)
     const fillRef = React.useRef<HTMLSpanElement>(null)
     const frameRef = React.useRef<number | null>(null)
     const startRef = React.useRef<number | null>(null)
@@ -48,7 +92,18 @@ export function HoldToDeleteButton({
     const resetTimeoutRef = React.useRef<number | null>(null)
 
     const isDisabled = Boolean(disabled || busy || internalBusy)
-    const seconds = Math.max(1, Math.round(duration / 1000))
+    const showActive = holding || internalBusy
+    const canSwapLabel = hasTextLabel(children)
+    const activeChildren = React.useMemo(
+        () => replaceTextLabel(children, activeLabel),
+        [children, activeLabel],
+    )
+    const spinner =
+        busy || internalBusy ? <Loader2 className="size-4 animate-spin" /> : null
+    const durationSeconds = duration / 1000
+    const durationLabel = Number.isInteger(durationSeconds)
+        ? String(durationSeconds)
+        : durationSeconds.toFixed(1).replace(".", ",")
 
     const setFill = React.useCallback((value: number) => {
         if (fillRef.current) {
@@ -66,6 +121,7 @@ export function HoldToDeleteButton({
     const reset = React.useCallback(() => {
         clearFrame()
         startRef.current = null
+        setHolding(false)
         setFill(0)
     }, [clearFrame, setFill])
 
@@ -104,6 +160,7 @@ export function HoldToDeleteButton({
                 resetTimeoutRef.current = window.setTimeout(() => {
                     if (mountedRef.current) {
                         completedRef.current = false
+                        setHolding(false)
                         setFill(0)
                     }
                 }, 400)
@@ -122,6 +179,7 @@ export function HoldToDeleteButton({
 
         clearFrame()
         startRef.current = performance.now()
+        setHolding(true)
 
         const tick = (now: number) => {
             if (startRef.current === null) {
@@ -176,8 +234,8 @@ export function HoldToDeleteButton({
             type={type}
             variant={variant}
             disabled={isDisabled}
-            title={title ?? `Tahan ${seconds} detik untuk menghapus`}
-            aria-label={ariaLabel ?? `Tahan ${seconds} detik untuk menghapus`}
+            title={title ?? `Tahan ${durationLabel} detik untuk menghapus`}
+            aria-label={ariaLabel ?? `Tahan ${durationLabel} detik untuk menghapus`}
             className={cn(
                 "relative isolate select-none overflow-hidden touch-none",
                 className,
@@ -199,12 +257,41 @@ export function HoldToDeleteButton({
                     fillClassName,
                 )}
             />
-            <span className="relative z-10 inline-flex items-center gap-2">
-                {busy || internalBusy ? (
-                    <Loader2 className="size-4 animate-spin" />
-                ) : null}
-                {children}
-            </span>
+            {canSwapLabel ? (
+                // Kedua label ditumpuk di sel grid yang sama, sehingga lebar
+                // tombol tidak melompat saat label berganti.
+                <span className="relative z-10 inline-grid">
+                    <span
+                        aria-hidden={showActive}
+                        className={cn(
+                            labelLayerClassName,
+                            showActive
+                                ? "-translate-y-2 opacity-0"
+                                : "translate-y-0 opacity-100",
+                        )}
+                    >
+                        {spinner}
+                        {children}
+                    </span>
+                    <span
+                        aria-hidden={!showActive}
+                        className={cn(
+                            labelLayerClassName,
+                            showActive
+                                ? "translate-y-0 opacity-100"
+                                : "translate-y-2 opacity-0",
+                        )}
+                    >
+                        {spinner}
+                        {activeChildren}
+                    </span>
+                </span>
+            ) : (
+                <span className="relative z-10 inline-flex items-center gap-2">
+                    {spinner}
+                    {children}
+                </span>
+            )}
         </Button>
     )
 }

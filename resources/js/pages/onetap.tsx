@@ -658,7 +658,7 @@ export default function OneTap({ data = [], trash = [], users = [], userNames = 
                                     return confirmDelete.permanent ? forceDeletePage(page) : moveToTrash(page);
                                 }}
                             >
-                                <Trash2 size={16} /> Tahan untuk {confirmDelete.permanent ? "Hapus Permanen" : "Pindahkan"}
+                                <Trash2 size={16} /> {confirmDelete.permanent ? "Hapus Permanen" : "Pindahkan"}
                             </HoldToDeleteButton>
                         </div>
                     </div>

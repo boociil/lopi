@@ -36,7 +36,7 @@ export default function DeleteEventDialog({ eventId }: Delete_Event_Dialog_IProp
 	return (
 		<HoldToDeleteButton onConfirm={deleteEvent}>
 			<TrashIcon className="size-4" />
-			Tahan
+			Hapus
 		</HoldToDeleteButton>
 	);
 }

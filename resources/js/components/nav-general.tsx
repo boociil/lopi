@@ -21,6 +21,11 @@ export function NavGeneralTS({ item , countMenu}: { item: NavGeneral , countMenu
         if (target === '/buku' && /^\/buku\/\d+$/.test(currentPath)) return true;
         return false;
     };
+    // Menu tanpa submenu tetap aktif saat berada di halaman turunannya.
+    const isItemActive = (href: string) => {
+        const target = normalizePath(href);
+        return currentPath === target || currentPath.startsWith(`${target}/`);
+    };
     const isGroupActive =
         item.type === 'group' &&
         (item.subItems?.some((subItem) => isPathActive(subItem.href)) ?? false);
@@ -40,7 +45,7 @@ export function NavGeneralTS({ item , countMenu}: { item: NavGeneral , countMenu
     if (item.type == 'item'){
          return (
             <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton asChild isActive={page.url.startsWith(item.href)} tooltip={{ children: item.title }}>
+                <SidebarMenuButton asChild isActive={isItemActive(item.href)} tooltip={{ children: item.title }}>
                     <Link href={item.href} prefetch={bolehPrefetch(item.href)} className='flex items-center justify-between'>
                         {item.icon && <item.icon />}
                         <span className='grow'>{item.title}</span>

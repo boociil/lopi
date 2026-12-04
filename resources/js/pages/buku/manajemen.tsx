@@ -263,7 +263,7 @@ export default function ManajemenBuku({ buku }: { buku: Buku[] }) {
                                                         onConfirm={() => hapus(item)}
                                                     >
                                                         <Trash2 className="size-4" />
-                                                        Tahan
+                                                        Hapus
                                                     </HoldToDeleteButton>
                                                 </div>
                                             </TableCell>
