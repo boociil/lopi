@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { NavGeneral, NavItem, SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { LayoutGrid, CalendarDays, LockKeyholeOpen, SmilePlus, Hospital, UserRoundCog, CalendarCheck, Wallet, PackageSearch, GanttChart, Book, BookOpen, Link2 } from 'lucide-react';
+import { LayoutGrid, CalendarDays, LockKeyholeOpen, SmilePlus, Hospital, UserRoundCog, CalendarCheck, Wallet, PackageSearch, GanttChart, Book, BookOpen, Link2, FilePenLine } from 'lucide-react';
 import AppLogo from './app-logo';
 import { useEffect, useMemo, useState } from 'react';
 import { useApi } from '@/lib/API/useApi';
@@ -309,6 +309,27 @@ export function AppSidebar() {
             },
         );
     }
+
+    mainNavItems.push({
+        type: 'group',
+        title: 'Edit File',
+        href: '/lopi/edit-file/pdf',
+        icon: FilePenLine,
+        subItems: [
+            {
+                title: 'PDF',
+                href: '/lopi/edit-file/pdf',
+            },
+            {
+                title: 'JPG',
+                href: '/lopi/edit-file/jpg',
+            },
+            {
+                title: 'PNG',
+                href: '/lopi/edit-file/png',
+            },
+        ],
+    });
 
     mainNavItems.push({
         type: 'group',

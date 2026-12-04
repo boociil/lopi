@@ -97,4 +97,5 @@ require __DIR__.'/modul/kms.php';
 require __DIR__.'/modul/peran.php';
 require __DIR__.'/modul/buku.php';
 require __DIR__.'/modul/pinjam.php';
+require __DIR__.'/modul/edit_file.php';
 // require __DIR__.'/modul/timeline.php';
