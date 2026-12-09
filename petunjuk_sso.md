@@ -85,8 +85,8 @@ Aturan:
 - `SSO_SCOPE` default `openid profile email`. Jika butuh klaim BPS tambahan,
   tanyakan nama scope resminya ke pengelola SSO. Jangan mengarang scope.
 - Jangan memakai nama lama `SSO_Url`, `Client_Id`, `Client_Secret`, `Client_URL`
-  untuk aplikasi baru. Jika harus kompatibel dengan kode LOPI, lihat pemetaan di
-  dokumen Laravel.
+  untuk aplikasi baru. Jika aplikasi lama masih memakai nama tersebut, lihat
+  pemetaan di dokumen Laravel.
 
 ### 2.3 Yang harus diminta ke pengelola SSO
 
@@ -223,7 +223,7 @@ Klaim BPS tambahan **mungkin** ada jika diaktifkan untuk client:
 - `jabatan`
 - `golongan`
 
-Catatan penting dari implementasi LOPI: userinfo SSO baru yang teramati hanya
+Catatan penting: pada konfigurasi client yang umum dipakai, userinfo hanya
 berisi `sub`, `email_verified`, `name`, `preferred_username`, `locale`,
 `given_name`, `family_name`, `email`. **Jangan mengasumsikan `nip` selalu ada.**
 Login harus tetap berhasil tanpa klaim tambahan; isi field lokal hanya jika
@@ -272,7 +272,7 @@ klaim tersedia.
 
 ## 6. Aturan operasional: WAF/Cloudflare SSO BPS
 
-Ada kasus nyata di LOPI: request server ke endpoint token SSO baru ditolak
+Kasus yang pernah terjadi: request server ke endpoint token SSO baru ditolak
 Cloudflare dengan status `403` dan body HTML `Just a moment...`, meskipun
 authorization URL di browser berhasil. Penyebabnya adalah request server yang
 terlihat seperti bot.
@@ -374,7 +374,8 @@ Langkah migrasi yang aman:
 6. Setelah stabil dan cutover 2027, hapus route/tombol/kode SSO lama.
 7. Jangan mengganti path callback lama tanpa mendaftarkan ulang redirect URI.
 
-> Untuk LOPI, lihat bagian migrasi khusus di `petunjuk_sso_laravel.md`.
+> Untuk langkah migrasi pada stack tertentu, lihat dokumen implementasi yang
+> sesuai (`petunjuk_sso_laravel.md`, `petunjuk_sso_nextjs.md`, dan seterusnya).
 
 ---
 

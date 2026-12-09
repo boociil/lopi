@@ -87,11 +87,12 @@ Aturan:
 - `SSO_REDIRECT_URI` harus sama persis dengan yang didaftarkan di SSO.
 - Untuk lokal, daftarkan redirect lokal terpisah.
 
-### 2.2 Pemetaan dari variabel LOPI yang sudah ada
+### 2.2 Pemetaan dari nama variabel lama
 
-LOPI saat ini memakai nama lama `*_new`:
+Jika aplikasi lama sudah memakai nama variabel lain (misalnya `*_new`), petakan
+ke nama kanonik agar kode baru tidak bergantung pada nama lama:
 
-| Nama lama LOPI | Nama kanonik baru | Catatan |
+| Nama lama | Nama kanonik baru | Catatan |
 |---|---|---|
 | `SSO_Url_new` | `SSO_BASE_URL` | Nilai harus `https://accounts.bps.go.id` |
 | `SSO_Realm_new` | `SSO_REALM` | Nilai harus `pegawai` |
@@ -100,15 +101,13 @@ LOPI saat ini memakai nama lama `*_new`:
 | `Client_URL_new` | `SSO_REDIRECT_URI` | Harus persis dengan yang didaftarkan |
 | `SSO_Scope_new` | `SSO_SCOPE` | Scope aktual harus dikonfirmasi |
 
-Rekomendasi: migrasikan LOPI ke nama kanonik di atas, lalu hapus variabel lama
+Rekomendasi: migrasikan ke nama kanonik di atas, lalu hapus variabel lama
 setelah kode lama dihapus. Jika belum bisa migrasi, buat alias di
 `config/services.php` (lihat bawah) agar kode baru tidak bergantung pada nama
-`*_new`.
+lama.
 
-> **Penting untuk LOPI:** `Client_URL_new` saat ini berisi URL lokal
-> `http://localhost:8000/sso_new`. Pastikan nilai production diisi URL
-> production yang terdaftar, dan jangan mengubah path callback tanpa
-> mendaftarkan ulang redirect URI ke pengelola SSO.
+> **Penting:** pastikan nilai production bukan `localhost`, dan jangan mengubah
+> path callback tanpa mendaftarkan ulang redirect URI ke pengelola SSO.
 
 Jalankan setelah mengubah env:
 
@@ -135,7 +134,7 @@ Tambahkan:
 ],
 ```
 
-Untuk kompatibilitas LOPI sementara, boleh pakai fallback:
+Untuk kompatibilitas dengan konfigurasi lama sementara, boleh pakai fallback:
 
 ```php
 'base_url' => env('SSO_BASE_URL', env('SSO_Url_new', 'https://accounts.bps.go.id')),
@@ -178,12 +177,12 @@ Aturan route:
 - Jika aplikasi sudah punya route `logout`, ubah handler-nya, jangan membuat
   route duplikat.
 
-### 4.1 Kompatibilitas LOPI
+### 4.1 Kompatibilitas dengan route gabungan yang sudah terdaftar
 
-LOPI saat ini memakai satu route gabungan:
+Sebagian aplikasi lama memakai satu route gabungan:
 
 ```php
-Route::get('/sso_new', [SSO_Controller_new::class, 'sso'])->name('sso_new');
+Route::get('/sso', [SsoController::class, 'handle'])->name('sso');
 ```
 
 Route ini menangani dua kondisi:
@@ -191,15 +190,15 @@ Route ini menangani dua kondisi:
 - tanpa `code` → redirect ke SSO;
 - dengan `code` → tukar token dan login.
 
-Karena redirect URI LOPI sudah didaftarkan sebagai `/sso_new`, **jangan langsung
+Jika redirect URI lama sudah didaftarkan dengan path tersebut, **jangan langsung
 mengganti path-nya**. Pilihan aman:
 
-1. Pertahankan `/sso_new` sebagai callback/start (kompatibel), lalu rapikan
+1. Pertahankan path lama sebagai callback/start (kompatibel), lalu rapikan
    controller-nya.
 2. Atau daftarkan `/auth/sso/callback` ke pengelola SSO lebih dulu, baru ubah
    route.
 
-Jika memakai pola route terpisah, login button harus menunjuk ke `sso.start`,
+Jika memakai pola route terpisah, tombol login harus menunjuk ke `sso.start`,
 bukan langsung ke callback.
 
 ---
@@ -215,7 +214,7 @@ dengan aplikasi.
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Model\Umum\User; // LOPI: App\Model\Umum\User
+use App\Model\Umum\User; // sesuaikan dengan model user aplikasi
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -269,7 +268,7 @@ class SsoController extends Controller
     public function showLogin(): View
     {
         // Aplikasi baru: return view('auth.login');
-        // LOPI/Inertia: return Inertia::render('auth/login_sso', [...]);
+        // Jika memakai Inertia: return Inertia::render('auth/login', [...]);
         return view('auth.login');
     }
 
@@ -288,7 +287,7 @@ class SsoController extends Controller
         $returnTo = $this->safeReturnPath($request->query('redirect'));
         $request->session()->put('sso_return_to', $returnTo);
 
-        // Khusus aplikasi yang memakai tahun aktif (LOPI):
+        // Khusus aplikasi yang memakai tahun aktif:
         if ($request->filled('tahun')) {
             $request->session()->put(
                 'tahun_active',
@@ -440,14 +439,13 @@ class SsoController extends Controller
     private function updateProfileFromClaims(User $user, array $claims): void
     {
         // Sesuaikan nama field lokal dengan skema aplikasi.
-        // LOPI memakai 'golonagan' (typo historis), bukan 'golongan'.
         $map = [
             'name' => 'nama',
-            'nip' => 'nip_baru',
+            'nip' => 'nip',
             'nip-lama' => 'nip_lama',
-            'foto' => 'bps_photo_url',
+            'foto' => 'foto_url',
             'jabatan' => 'jabatan',
-            'golongan' => 'golonagan',
+            'golongan' => 'golongan',
         ];
 
         foreach ($map as $claim => $field) {
@@ -536,37 +534,22 @@ tombol dan kirim sebagai query ke `sso.start`:
 </form>
 ```
 
-### 6.2 Jika aplikasi memakai Inertia/React (seperti LOPI)
+### 6.2 Jika aplikasi memakai Inertia/React
 
-LOPI saat ini memakai `resources/js/pages/auth/login_sso.tsx` dengan:
+Cari halaman login (umumnya di `resources/js/pages/auth/`), lalu:
 
-- form lama ke `/lopi/sso` (SSO lama), dan
-- tombol kedua ke `route('sso_new')` (SSO baru).
-
-Untuk 2027:
-
-1. Hapus form/button SSO lama.
+1. Hapus form/tombol SSO lama jika ada.
 2. Jadikan tombol SSO baru sebagai primary action.
-3. Pertahankan dropdown tahun jika masih dipakai.
-4. Arahkan ke route baru, misalnya `sso.start`, atau tetap `sso_new` selama
-   redirect URI `/sso_new` masih terdaftar.
+3. Pertahankan dropdown tahun/unit kerja jika masih dipakai.
+4. Arahkan ke route start SSO, misalnya `sso.start`, atau ke path lama yang
+   redirect URI-nya sudah terdaftar.
 
-Contoh jika tetap memakai route `sso_new`:
+Contoh:
 
 ```tsx
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 
-<Button asChild className="w-full">
-    <Link href={route('sso_new', { tahun: data.tahun })}>
-        Login SSO BPS
-    </Link>
-</Button>
-```
-
-Contoh jika sudah memakai route terpisah:
-
-```tsx
 <Button asChild className="w-full">
     <Link href={route('sso.start', { tahun: data.tahun })}>
         Login SSO BPS
@@ -585,7 +568,7 @@ Pastikan:
 
 - Route callback tidak berada di grup middleware `auth`.
 - Middleware auth mengarahkan tamu ke `route('login')`.
-- Jika aplikasi memakai `tahun_active` (LOPI), set sebelum redirect SSO dan
+- Jika aplikasi memakai `tahun_active`, set sebelum redirect SSO dan
   pastikan nilainya bertahan setelah `session()->regenerate()`.
 - Session driver production harus persisten (database/redis/file), bukan
   `array`.
@@ -617,78 +600,72 @@ Saat login:
 3. Jika tidak ketemu dan auto-provision diizinkan, buat user nonaktif.
 4. Jangan menyimpan password dari SSO.
 
-### 8.2 LOPI
+### 8.2 Aplikasi dengan skema user yang sudah ada
 
-LOPI memakai:
+Jika aplikasi sudah punya tabel user, jangan memaksakan kolom baru. Periksa
+dulu:
 
-- Model: `App\Model\Umum\User`
-- Tabel: `siakip2_users`
-- Kolom penting: `username`, `active`, `nama`, `nip_baru`, `nip_lama`,
-  `bps_photo_url`, `jabatan`, `golonagan` (typo historis).
+- kolom username/identitas yang dipakai login;
+- kolom status aktif;
+- kolom role/permission;
+- field profil yang ingin diisi dari klaim SSO.
 
-Jangan menambahkan kolom `sso_sub` ke LOPI kecuali memang dibutuhkan dan sudah
-dikoordinasikan. Pencocokan `preferred_username` ke `username` sudah cukup
-untuk kondisi saat ini.
+Pencocokan `preferred_username` ke kolom username yang ada biasanya sudah
+cukup. Tambahkan kolom `sso_sub` hanya jika aplikasi butuh kunci stabil
+tambahan dan sudah disiapkan migrasinya. Jangan menambah kolom baru tanpa
+koordinasi.
 
 ---
 
-## 9. Penerapan khusus di repo LOPI
+## 9. Penerapan pada aplikasi Laravel yang sudah berjalan
 
-File yang sudah ada:
+Sebelum mengubah kode, inventarisasi area berikut:
 
-| File | Fungsi |
+| Area | Yang dicari |
 |---|---|
-| `app/Http/Controllers/Auth/SSO_Controller.php` | SSO lama; jangan dipakai untuk 2027. |
-| `app/Http/Controllers/Auth/SSO_Controller_new.php` | SSO baru; kandidat utama. |
-| `app/Services/SSO/KeycloakNew.php` | Provider Keycloak baru (base URL + header WAF). |
-| `routes/web.php` | Route `/sso_new`, `/login_new`, `/logout_new`. |
-| `resources/js/pages/auth/login_sso.tsx` | Halaman login dengan tombol lama + baru. |
-| `app/Http/Middleware/Authenticate.php` | Memerlukan `tahun_active` di sesi. |
-| `app/Support/ContentPolicy.php` dan `app/Http/Support/ContentPolicy.php` | CSP yang masih menyebut host SSO lama. |
+| Route | Route login, logout, dan callback yang sudah ada |
+| Controller/provider | Implementasi SSO lama atau package yang dipakai |
+| Halaman login | Blade (`resources/views/auth/...`) atau Inertia (`resources/js/pages/auth/...`) |
+| Middleware | Middleware `auth` dan pengecekan tambahan (tahun/unit kerja) |
+| CSP | Directive `form-action`/`connect-src` yang menyebut host SSO |
+| Environment | Nama variabel SSO lama dan nilai redirect URI yang terdaftar |
 
-Perubahan yang disarankan untuk 2027:
+Langkah penerapan:
 
 1. **Jadikan SSO baru satu-satunya tombol login.**
-   - Hapus form `action="/lopi/sso"` dan tombol "Login SSO" lama.
-   - Pertahankan tombol "Login SSO Baru" sebagai primary, ubah label menjadi
-     "Login SSO BPS".
+   - Hapus form/tombol SSO lama setelah cutover disetujui.
+   - Ubah label tombol baru menjadi "Login SSO BPS".
 2. **Route:**
-   - Jika redirect URI `/sso_new` sudah terdaftar, pertahankan route itu
-     sebagai start+callback atau daftarkan path baru sebelum mengubahnya.
-   - Jangan menghapus route lama sebelum cutover stabil.
-3. **Kode provider:**
-   - `KeycloakNew` wajib memakai base URL
-     `{SSO_BASE_URL}/realms/{realm}` (bukan `/auth/realms/...`).
+   - Jika path callback lama sudah terdaftar, pertahankan path itu sebagai
+     start+callback atau daftarkan path baru sebelum mengubahnya.
+   - Jangan menghapus route lama sebelum migrasi stabil.
+3. **Kode provider (jika memakai package):**
+   - Pastikan base URL memakai `{SSO_BASE_URL}/realms/{realm}` (bukan
+     `/auth/realms/...`).
    - Header `User-Agent` + `Accept` browser-like wajib dipertahankan untuk
      menghindari 403 Cloudflare.
-   - `getDefaultScopes()` sebaiknya membaca scope dari config, bukan hardcode.
-     Saat ini `SSO_Scope_new` di `.env` tidak dipakai karena provider
-     mengembalikan `['openid', 'profile', 'email']`.
+   - Scope sebaiknya dibaca dari config, bukan hardcode.
 4. **Controller:**
-   - `SSO_Controller_new` sudah memakai `preferred_username`.
-   - Pastikan klaim `nip`, `nip-lama`, `foto`, `jabatan`, `golongan` bersifat
-     opsional; logs menunjukkan userinfo baru hanya mengembalikan klaim dasar.
-   - Hapus pemanggilan service yang tidak relevan jika ada, atau pastikan
-     kegagalannya tidak menggagalkan login.
-   - Ganti `Auth::loginUsingId()` dengan `Auth::login()` +
-     `session()->regenerate()` bila memungkinkan.
+   - Cocokkan `preferred_username`, bukan email.
+   - Perlakukan klaim `nip`, `nip-lama`, `foto`, `jabatan`, `golongan` sebagai
+     opsional.
+   - Gunakan `Auth::login()` + `session()->regenerate()`.
 5. **Session:**
-   - Pastikan `tahun_active` diset saat mulai login.
-   - Callback tidak boleh terkena middleware yang mewajibkan `tahun_active`.
+   - Jika aplikasi memakai `tahun_active` atau konteks serupa, set sebelum
+     redirect SSO.
+   - Callback tidak boleh terkena middleware yang mewajibkan konteks tersebut.
 6. **CSP:**
-   - Jika memakai form submit ke SSO, tambahkan
-     `https://accounts.bps.go.id` ke `form-action` di kedua file
-     `ContentPolicy.php`. Jika hanya redirect lewat anchor, tetap audit CSP.
+   - Jika memakai form submit ke SSO, tambahkan `https://accounts.bps.go.id`
+     ke `form-action`. Jika hanya redirect lewat anchor, tetap audit CSP.
 7. **Setelah cutover:**
-   - Hapus `SSO_Controller.php` lama, route `/sso`, `/sso_back`, dan tombol
-     lama.
-   - Hapus variabel `SSO_Url`, `SSO_Realm`, `Client_Id`, `Client_Secret`,
-     `Client_URL` lama.
-   - Ganti nama `*_new` menjadi nama kanonik agar tidak membingungkan.
+   - Hapus controller/route/tombol SSO lama.
+   - Hapus variabel environment lama.
+   - Ganti nama variabel lama menjadi nama kanonik agar tidak membingungkan.
 
-### 9.1 Jika tetap memakai package `cloudwalkerid/jkd-sso`
+### 9.1 Jika memakai package `cloudwalkerid/jkd-sso`
 
-`KeycloakNew` meng-extend provider lama dan menimpa:
+Provider bawaan package memakai path lama `.../auth/realms/...`. Buat subclass
+yang menimpa base URL:
 
 ```php
 protected function getBaseUrlWithRealm()
@@ -697,8 +674,8 @@ protected function getBaseUrlWithRealm()
 }
 ```
 
-Ini wajib karena provider asli memakai `.../auth/realms/...`. Jangan kembali ke
-provider asli tanpa override tersebut.
+Ini wajib agar sesuai SSO baru. Jangan kembali ke provider asli tanpa override
+tersebut.
 
 Pastikan dependency tersedia:
 
@@ -766,7 +743,7 @@ otomatis.
 - [ ] `state` + PKCE + redirect URI tervalidasi.
 - [ ] Hanya user `active = 1` yang bisa login.
 - [ ] `Auth::login` + `session()->regenerate()`.
-- [ ] `tahun_active` (LOPI) tetap benar.
+- [ ] `tahun_active` (jika dipakai) tetap benar.
 - [ ] Logout menghapus sesi dan cookie.
 - [ ] CSP mengizinkan host SSO baru bila diperlukan.
 - [ ] `php artisan config:clear` dan build frontend dijalankan.
