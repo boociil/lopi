@@ -109,6 +109,7 @@
         "skipLibCheck": true /* Skip type checking all .d.ts files. */,
         "paths": {
             "@/*": ["./resources/js/*"],
+            "@modules/*": ["./modules/*"],
             "ziggy-js": ["./vendor/tightenco/ziggy"]
         },
         "jsx": "react-jsx"
@@ -116,6 +117,9 @@
     "include": [
         "resources/js/**/*.ts",
         "resources/js/**/*.d.ts",
-        "resources/js/**/*.tsx", "resources/js/props/appreciate/data/TipTap/tip-tap.jsx",
+        "resources/js/**/*.tsx",
+        "modules/*/resources/js/**/*.ts",
+        "modules/*/resources/js/**/*.tsx",
+        "modules/Apresiasi/resources/js/components/data/TipTap/tip-tap.jsx",
     ]
 }

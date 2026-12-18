@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Core\Akses;
+use App\Core\Modules\ModuleRegistry;
 use App\Model\Umum\Peran;
 use App\Model\Umum\Satuan_Kerja_Tahun;
 use Illuminate\Http\Request;
@@ -58,6 +60,10 @@ class HandleInertiaRequests extends Middleware
                     ...(new Ziggy)->toArray(),
                     'location' => $request->url(),
                 ],
+                // Menu sidebar dari inti + setiap modul aktif (lihat modules/<Nama>/module.php).
+                'menu' => fn (): array => $request->user()
+                    ? app(ModuleRegistry::class)->menu(app(Akses::class))
+                    : [],
                 'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             ];
         }else if($request->isMethod('post')){

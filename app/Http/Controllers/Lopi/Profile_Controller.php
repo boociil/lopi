@@ -12,6 +12,8 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class Profile_Controller extends Controller
 {
@@ -42,7 +44,6 @@ class Profile_Controller extends Controller
 
     public function proxy_image($username)
     {
-
         // Tentukan path cache di storage lokal
         $cachePath = 'image-cache/' . $username;
 
@@ -51,42 +52,74 @@ class Profile_Controller extends Controller
             return response()->file(storage_path('app/public/' . $cachePath));
         }
 
+        // 2. Jika baru-baru ini gagal diambil, jangan coba lagi dulu.
+        //    Tanpa ini, setiap tampilan avatar (sidebar, header, kalender)
+        //    memicu request ke simpeg yang bisa tertahan sampai timeout.
+        $failKey = 'proxy_image_failed:' . $username;
+        if (Cache::has($failKey)) {
+            return $this->imageNotFound();
+        }
+
         $user = User::where('username', $username)->first();
-        // 2. Jika belum ada, definisikan URL asli di luar (yang butuh VPN)
-        // Anda bisa memetakan $filename kembali ke URL asli atau menyimpannya berdasar parameter
-        $targetUrl =  "https://simpeg.bps.go.id/apis/pegawai/avatar/" . $user->nip_lama ;
+        if (! $user || empty($user->nip_lama)) {
+            Cache::put($failKey, true, now()->addHour());
+            return $this->imageNotFound();
+        }
+
+        // 3. Ambil gambar dari simpeg (butuh akses VPN/jaringan internal BPS)
+        $targetUrl = "https://simpeg.bps.go.id/apis/pegawai/avatar/" . $user->nip_lama;
 
         try {
-            // 3. Ambil gambar dari server luar (pastikan server inside yang menjalankan ini memiliki akses VPN)
-            // Tambahkan timeout atau header tambahan jika diperlukan
-            $response = Http::timeout(15)->get($targetUrl);
-
-            if ($response->failed()) {
-                abort(404, 'Image not found on remote server.');
-            }
-
-            $imageContent = $response->body();
-
-            // 4. Deteksi MIME type secara otomatis dari binary data gambar asli
-            // (mengatasi masalah URL tanpa mime type)
-            $finfo = new \finfo(FILEINFO_MIME_TYPE);
-            $mimeType = $finfo->buffer($imageContent);
-
-            // Validasi apakah benar-benar file gambar
-            if (!str_starts_with($mimeType, 'image/')) {
-                abort(400, 'Invalid image format.');
-            }
-
-            // 5. Simpan ke storage lokal (cache server inside)
-            Storage::disk('public')->put($cachePath, $imageContent);
-
-            // 6. Return file beserta MIME type yang benar ke browser
-            return response($imageContent, 200)
-                ->header('Content-Type', $mimeType)
-                ->header('Cache-Control', 'public, max-age=31536000'); // Cache browser 1 tahun
-
-        } catch (\Exception $e) {
-            abort(500, 'Failed to fetch image: ' . $e->getMessage());
+            $response = Http::timeout(5)->get($targetUrl);
+        } catch (\Throwable $e) {
+            // Server tidak bisa menjangkau simpeg (timeout, DNS, VPN, SSL, dll.)
+            Log::warning('proxy_image: gagal menghubungi simpeg', [
+                'username' => $username,
+                'error' => $e->getMessage(),
+            ]);
+            Cache::put($failKey, true, now()->addMinutes(30));
+            return $this->imageNotFound();
         }
+
+        if ($response->failed()) {
+            Cache::put($failKey, true, now()->addHour());
+            return $this->imageNotFound();
+        }
+
+        $imageContent = $response->body();
+
+        // 4. Deteksi MIME type dari isi gambar dan pastikan memang gambar
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->buffer($imageContent);
+
+        if (! is_string($mimeType) || ! str_starts_with($mimeType, 'image/')) {
+            Cache::put($failKey, true, now()->addHour());
+            return $this->imageNotFound();
+        }
+
+        // 5. Simpan ke storage lokal. Kalau gagal (mis. folder tidak bisa
+        //    ditulisi), gambar tetap dikirim ke browser.
+        try {
+            Storage::disk('public')->put($cachePath, $imageContent);
+        } catch (\Throwable $e) {
+            Log::warning('proxy_image: gagal menyimpan cache avatar', [
+                'username' => $username,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        // 6. Return gambar beserta MIME type yang benar
+        return response($imageContent, 200)
+            ->header('Content-Type', $mimeType)
+            ->header('Cache-Control', 'public, max-age=31536000'); // Cache browser 1 tahun
+    }
+
+    /**
+     * Avatar tidak tersedia: frontend akan menampilkan AvatarFallback (inisial).
+     * Di-cache browser sebentar agar tidak diminta ulang di setiap halaman.
+     */
+    private function imageNotFound()
+    {
+        return response('', 404)->header('Cache-Control', 'public, max-age=1800');
     }
 }

@@ -18,3 +18,16 @@ yarn-error.log
 lopiservice-48fe7bfdaa73.json
 *.sql
 *.zip
+# Petunjuk dan perintah untuk AI agent (tidak ikut repo)
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
+petunjuk_sso*.md
+fajar.md
+
+# Cover buku yang diunggah pengguna
+/storage/app/public/buku/
+
+# File sistem macOS
+.DS_Store

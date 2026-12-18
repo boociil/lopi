@@ -85,17 +85,9 @@ Route::group(
     Route::get('/', [Beranda_Controller::class, 'beranda']);
 });
 
+// Route inti (bukan modul).
 require __DIR__.'/modul/admin.php';
-require __DIR__.'/modul/one_tap.php';
-// require __DIR__.'/modul/rumah_link.php';
-require __DIR__.'/modul/appreciate.php';
-require __DIR__.'/modul/cek_cuti.php';
-// require __DIR__.'/modul/it-valet.php';
-require __DIR__.'/modul/jadwal.php';
-require __DIR__.'/modul/kesehatan.php';
-require __DIR__.'/modul/kms.php';
 require __DIR__.'/modul/peran.php';
-require __DIR__.'/modul/buku.php';
-require __DIR__.'/modul/pinjam.php';
-require __DIR__.'/modul/edit_file.php';
-// require __DIR__.'/modul/timeline.php';
+
+// Route fitur dimuat otomatis dari modules/<Nama>/routes.php
+// oleh App\Providers\ModuleServiceProvider (hanya modul yang aktif).

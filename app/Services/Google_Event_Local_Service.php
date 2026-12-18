@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Model\Lopi\Jadwal;
-use App\Model\Lopi\Jadwal_Peserta;
+use Modules\Jadwal\Models\Jadwal;
+use Modules\Jadwal\Models\Jadwal_Peserta;
 use App\Model\Lopi\Sync_Google\Calendar_Google_Event;
 use App\Model\Lopi\Sync_Google\Calendar_User;
 use App\Model\Umum\Peran;

@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import laravel from 'laravel-vite-plugin';
+import laravel, { refreshPaths } from 'laravel-vite-plugin';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
@@ -9,7 +9,8 @@ export default defineConfig({
     plugins: [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
-            refresh: true,
+            // Muat ulang browser juga saat file PHP modul berubah.
+            refresh: [...refreshPaths, 'modules/**/*.php'],
         }),
         react(),
         tailwindcss(),
@@ -19,6 +20,7 @@ export default defineConfig({
     },
     resolve: {
         alias: {
+            '@modules': resolve(__dirname, 'modules'),
             'ziggy-js': resolve(__dirname, 'vendor/tightenco/ziggy'),
         },
     },

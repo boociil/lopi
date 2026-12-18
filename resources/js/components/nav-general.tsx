@@ -10,7 +10,6 @@ import { useEffect, useState } from 'react';
 export function NavGeneralTS({ item , countMenu}: { item: NavGeneral , countMenu:  Map<string, number>}) {
     const page = usePage();
 
-    const isBukuGroup = item.type === 'group' && item.href.startsWith('/lopi/buku');
     const currentPath = page.url.replace(/^\/lopi/, '').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
     const normalizePath = (href: string) =>
         href.replace(/^\/lopi/, '').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
@@ -39,14 +38,15 @@ export function NavGeneralTS({ item , countMenu}: { item: NavGeneral , countMenu
         }
     }, [isGroupActive]);
 
-    // Halaman Buku sering berubah datanya, jadi jangan memakai cache prefetch Inertia.
-    const bolehPrefetch = (href: string) => !href.startsWith('/lopi/buku');
+    // Modul bisa mematikan prefetch Inertia lewat 'prefetch' => false di module.php,
+    // mis. untuk halaman yang datanya sering berubah.
+    const bolehPrefetch = (menu: { prefetch?: boolean }) => menu.prefetch !== false;
 
     if (item.type == 'item'){
          return (
             <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton asChild isActive={isItemActive(item.href)} tooltip={{ children: item.title }}>
-                    <Link href={item.href} prefetch={bolehPrefetch(item.href)} className='flex items-center justify-between'>
+                    <Link href={item.href} prefetch={bolehPrefetch(item)} className='flex items-center justify-between'>
                         {item.icon && <item.icon />}
                         <span className='grow'>{item.title}</span>
 
@@ -79,12 +79,12 @@ export function NavGeneralTS({ item , countMenu}: { item: NavGeneral , countMenu
                                         asChild
                                         isActive={isPathActive(subItem.href)}
                                     >
-                                        <Link href={subItem.href} prefetch={bolehPrefetch(subItem.href)} className='flex items-center justify-between'>
+                                        <Link href={subItem.href} prefetch={bolehPrefetch(subItem)} className='flex items-center justify-between'>
                                             <span>{subItem.title}</span>
                                             { (countMenu.has(subItem.href.replaceAll('/', '-')) && countMenu.get(subItem.href.replaceAll('/', '-')) as number > 0) &&
                                                 <Badge
                                                     className={
-                                                        isBukuGroup && subItem.href === '/lopi/buku/master'
+                                                        subItem.badgeOutline
                                                             ? "h-5 min-w-5 rounded-full border border-primary bg-white px-1 font-mono text-primary tabular-nums"
                                                             : "h-5 min-w-5 rounded-full px-1 font-mono tabular-nums"
                                                     }

@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Model\Lopi\Kesehatan as LopiKesehatan;
+use Modules\Kesehatan\Models\Kesehatan as LopiKesehatan;
 use DateTime;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Log;

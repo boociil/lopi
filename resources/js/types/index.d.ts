@@ -19,6 +19,7 @@ export interface NavGeneral {
     icon?: LucideIcon | null;
     isActive?: boolean;
     subItems?: NavItem[];
+    prefetch?: boolean;
 }
 
 export interface NavGroup {
@@ -31,6 +32,27 @@ export interface NavItem {
     href: string;
     icon?: LucideIcon | null;
     isActive?: boolean;
+    /** Nama route (Ziggy) yang mengembalikan { count } untuk badge yang diperbarui sendiri. */
+    badgeRoute?: string;
+    /** Interval pembaruan badge, dalam detik. */
+    badgeInterval?: number;
+    /** Badge bergaya garis tepi (bukan blok warna). */
+    badgeOutline?: boolean;
+    /** false = jangan prefetch halaman ini (data sering berubah). */
+    prefetch?: boolean;
+}
+
+/** Item menu sidebar seperti dikirim server (lihat ModuleRegistry::menu). */
+export interface MenuServer {
+    type: 'item' | 'group';
+    title: string;
+    href: string;
+    /** Nama ikon lucide, mis. 'BookOpen'. Lihat resources/js/lib/menu-icons.ts. */
+    icon?: string;
+    subItems?: NavItem[];
+    badgeRoute?: string;
+    badgeInterval?: number;
+    prefetch?: boolean;
 }
 
 export interface SharedData {
@@ -41,6 +63,8 @@ export interface SharedData {
     flash: {success: string?; error: string?; info: string?; }
     ziggy: Config & { location: string };
     sidebarOpen: boolean;
+    /** Menu sidebar: inti + modul aktif, sudah difilter sesuai hak akses. */
+    menu: MenuServer[];
     [key: string]: unknown;
 }
 

@@ -14,6 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // Di hosting, HTTPS diterminasi oleh reverse proxy/load balancer.
+        // Percayai header X-Forwarded-* agar Laravel tahu request aslinya
+        // HTTPS, sehingga url()/route()/Ziggy menghasilkan https://.
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [
             \App\Http\Middleware\HandleAppearance::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
@@ -48,8 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'check_maintenance' => \App\Http\Middleware\Check_Maintenance::class,
             'api_persiapan' => \App\Http\Middleware\API_Persiapan::class,
             'check_satuan_kerja' => \App\Http\Middleware\Check_Satuan_Kerja_Tahun::class,
-            'auth_admin_buku' => \App\Http\Middleware\Auth_Admin_Buku::class,
-            'auth_super_admin_buku' => \App\Http\Middleware\Auth_Super_Admin_Buku::class,
+            // Alias middleware milik modul didaftarkan lewat modules/<Nama>/module.php.
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

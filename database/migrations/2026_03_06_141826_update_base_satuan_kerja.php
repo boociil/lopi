@@ -1,9 +1,9 @@
 <?php
 
-use App\Model\Lopi\Appreciate_Master;
-use App\Model\Lopi\Jadwal;
-use App\Model\Lopi\Pinjam_Mobil;
-use App\Model\Lopi\Pinjam_Zoom;
+use Modules\Apresiasi\Models\Appreciate_Master;
+use Modules\Jadwal\Models\Jadwal;
+use Modules\Pinjam\Models\Pinjam_Mobil;
+use Modules\Pinjam\Models\Pinjam_Zoom;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
